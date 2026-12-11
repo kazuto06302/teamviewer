@@ -6,13 +6,16 @@ import com.google.gson.JsonParser;
 
 import com.mojang.blaze3d.pipeline.*;
 import com.mojang.blaze3d.platform.*;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 
 import lunarclient.apollo.common.v1.UuidOuterClass;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
@@ -45,15 +48,23 @@ public class TeamRenderer {
                 render(ctx.poseStack(), ctx.submitNodeCollector(), client.gameRenderer.mainCamera(), client.getDeltaTracker().getGameTimeDeltaPartialTick(true)));
     }
 
-    private static final RenderPipeline PIPELINE = RenderPipelines.register(
-            RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
-                    .withLocation(Identifier.fromNamespaceAndPath("teamviewer", "pipeline/marker_see_through"))
-                    .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
-                    .withDepthStencilState(Optional.empty())
-                    .build()
-    );
+    private static final RenderPipeline PIPELINE = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
+            .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+            .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+            .withVertexShader("core/position_color")
+            .withFragmentShader("core/position_color")
+            .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
+            .withLocation(Identifier.fromNamespaceAndPath("teamviewer", "pipeline/marker_see_through"))
+            .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
+            .withCull(false)
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withDepthStencilState(Optional.empty())
+            .build();
 
-    public static final RenderType SEE_THROUGH = RenderType.create("teamviewer_marker_see_through", RenderSetup.builder(PIPELINE).createRenderSetup());
+    public static final RenderType SEE_THROUGH = RenderType.create(
+            "teamviewer_marker_see_through",
+            RenderSetup.nonOitBuilder(PIPELINE).createRenderSetup()
+    );
     public static void render(PoseStack matrices, SubmitNodeCollector collector, Camera camera, float t) {
         if (client.player == null) return;
 
@@ -116,8 +127,7 @@ public class TeamRenderer {
     }
 
 
-    private static void drawText(PoseStack matrices, SubmitNodeCollector collector,
-                                 String name, double dist, Vec3 pos) {
+    private static void drawText(PoseStack matrices, SubmitNodeCollector collector, String name, double dist, Vec3 pos) {
         if (dist < Config.text_inv) return;
         if (client.font == null) return;
 
@@ -223,7 +233,7 @@ public class TeamRenderer {
         long elapsed = now - lastUpdate;
 
         double t = (double) elapsed / interval;
-        t = Math.max(0.0, Math.min(1.0, t));
+        t = Math.clamp(t, 0.0, 1.0);
 
         return Mth.lerp(t, last, current);
     }
@@ -279,5 +289,4 @@ public class TeamRenderer {
         }
         return "";
     }
-
 }

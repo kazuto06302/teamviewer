@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "teamviewer",
-  "version": "2.0-release+26.3",
+  "version": "2.0-release+26.4",
   "name": "Teamviewer",
   "description": "Make your team members easy to understand!\nHoplite-compatible TeamViewer",
   "authors": ["kazut0"],
@@ -20,13 +20,10 @@
       "net.kztmc.mc.teamviewer.ModMenuIntegration"
     ]
   },
-  "mixins": [
-    "teamviewer.mixins.json"
-  ],
   "depends": {
     "fabricloader": ">=${loader_version}",
     "fabric-api": "*",
-    "minecraft": "=26.3",
+    "minecraft": "=26.4",
     "modmenu": "*",
     "yet_another_config_lib_v3": "*"
   },

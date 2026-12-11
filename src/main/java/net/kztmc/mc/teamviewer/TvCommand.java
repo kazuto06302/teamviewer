@@ -13,15 +13,11 @@ public class TvCommand {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
             dispatcher.register(
                     ClientCommands.literal("tv")
-
                             // /tv → メニューを開く
                             .executes(ctx -> {
                                 Minecraft client = Minecraft.getInstance();
                                 client.execute(() -> {
-                                    // ModMenuIntegration 経由で YACL 設定画面を開く
-                                    client.setScreenAndShow(
-                                            new ModMenuIntegration().getModConfigScreenFactory().create(client.gui.screen())
-                                    );
+                                    client.setScreenAndShow(new ModMenuIntegration().getModConfigScreenFactory().create(client.gui.screen()));
                                 });
                                 return 1;
                             })
@@ -32,6 +28,7 @@ public class TvCommand {
                                             .suggests((ctx, builder) -> {
                                                 // オートコンプリート：チームメンバー名を補完
                                                 TeamData.getMembers().values().forEach(m -> {
+                                                    if (m == null || m.name == null) return;
                                                     String name = extractName(m.name.getString());
                                                     if (!name.isEmpty()) builder.suggest(name);
                                                 });
@@ -41,20 +38,27 @@ public class TvCommand {
                                                 String target = StringArgumentType.getString(ctx, "player");
                                                 Minecraft client = Minecraft.getInstance();
 
+                                                if (client.player == null) {
+                                                    ctx.getSource().sendError(Text.literal("You must be in a world to use this command."));
+                                                    return 0;
+                                                }
+
                                                 // チームメンバーから名前検索
                                                 TeamMemberData found = TeamData.getMembers().values().stream()
-                                                        .filter(m -> extractName(m.name.getString()).equalsIgnoreCase(target))
+                                                        .filter(m -> {
+                                                            if (m == null) return false;
+                                                            return m.name != null && extractName(m.name.getString()).equalsIgnoreCase(target);
+                                                        })
                                                         .findFirst()
                                                         .orElse(null);
 
-                                                if (found == null) {
-                                                    client.player.sendSystemMessage(
-                                                            Text.literal("§cPlayer §f" + target +  "§c is not on the team")
-                                                    );
+                                                var playerName = found == null ? null : found.name;
+                                                if (playerName == null) {
+                                                    client.player.sendSystemMessage(Text.literal("§cPlayer §f" + target +  "§c is not on the team."));
                                                 } else {
-                                                    String displayName = extractName(found.name.getString());
+                                                    String displayName = extractName(playerName.getString());
                                                     String msg = String.format(
-                                                            "§f%s§7's position: §eX=%.1f Y=%.1f Z=%.1f W=%s",
+                                                            "§f%s§7's position: §eX=§e%.1f §eY=§e%.1f §eZ=§e%.1f §eW=§e%s",
                                                             displayName, found.x, found.y, found.z, found.world
                                                     );
                                                     client.player.sendSystemMessage(Text.literal(msg));
